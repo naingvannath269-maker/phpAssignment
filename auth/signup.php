@@ -8,7 +8,7 @@ if (!empty($_SESSION['user_id']) && file_exists(__DIR__ . '/../dashboard.php')) 
 }
 
 $errors = [];
-$old = ['name' => '', 'email' => ''];
+$old = ['username' => '', 'email' => ''];
 $generalError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -17,26 +17,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $result = validate_signup($_POST);
         $errors = $result['errors'];
-        $old['name'] = $result['data']['name'];
+        $old['username'] = $result['data']['username'];
         $old['email'] = $result['data']['email'];
 
         if (empty($errors)) {
-            $email = $result['data']['email'];
-            $demoUsers = $_SESSION['demo_users'] ?? [];
-
-            if (isset($demoUsers[$email])) {
-                $errors['email'] = 'An account with this email already exists.';
-            } else {
-                // shortcut: stores user in session until a database is connected
-                $_SESSION['demo_users'][$email] = [
-                    'id' => count($demoUsers) + 1,
-                    'name' => $result['data']['name'],
-                    'email' => $email,
+            try {
+                require __DIR__ . '/../config/db.php';
+                $statement = $pdo->prepare(
+                    'INSERT INTO users (username, email, password_hash)
+                     VALUES (:username, :email, :password_hash)'
+                );
+                $statement->execute([
+                    'username' => $result['data']['username'],
+                    'email' => $result['data']['email'],
                     'password_hash' => password_hash($result['data']['password'], PASSWORD_DEFAULT),
-                ];
-
+                ]);
                 header('Location: ./login.php?registered=1');
                 exit();
+            } catch (PDOException $e) {
+                if ($e->getCode() === '23000') {
+                    $generalError = 'That username or email is already registered.';
+                } else {
+                    error_log('Sign-up database error: ' . $e->getMessage());
+                    $generalError = 'We could not create your account right now. Please try again later.';
+                }
             }
         }
     }
@@ -64,22 +68,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form class="auth-form" method="post" action="./signup.php">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 
-            <div class="field <?= isset($errors['name']) ? 'field--invalid' : '' ?>">
-                <label for="name">Full name</label>
+            <div class="field <?= isset($errors['username']) ? 'field--invalid' : '' ?>">
+                <label for="username">Username</label>
                 <input
-                    id="name"
-                    name="name"
+                    id="username"
+                    name="username"
                     type="text"
-                    autocomplete="name"
-                    placeholder="Jing Hub"
-                    value="<?= e($old['name']) ?>"
+                    autocomplete="username"
+                    placeholder="jinghub"
+                    value="<?= e($old['username']) ?>"
                     minlength="2"
-                    maxlength="60"
-                    aria-describedby="name-error"
-                    <?= isset($errors['name']) ? 'aria-invalid="true"' : '' ?>
+                    maxlength="50"
+                    aria-describedby="username-error"
+                    <?= isset($errors['username']) ? 'aria-invalid="true"' : '' ?>
                     required
                 >
-                <p class="field-error" id="name-error"><?= e($errors['name'] ?? '') ?></p>
+                <p class="field-error" id="username-error"><?= e($errors['username'] ?? '') ?></p>
             </div>
 
             <div class="field <?= isset($errors['email']) ? 'field--invalid' : '' ?>">
@@ -91,6 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     autocomplete="email"
                     placeholder="jinghub@example.com"
                     value="<?= e($old['email']) ?>"
+                    maxlength="120"
                     aria-describedby="email-error"
                     <?= isset($errors['email']) ? 'aria-invalid="true"' : '' ?>
                     required

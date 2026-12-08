@@ -37,6 +37,8 @@ function validate_login(array $input): array
         $errors['email'] = 'Email is required.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Enter a valid email address.';
+    } elseif (mb_strlen($email) > 120) {
+        $errors['email'] = 'Email must be 120 characters or fewer.';
     }
 
     if ($password === '') {
@@ -54,23 +56,25 @@ function validate_login(array $input): array
 
 function validate_signup(array $input): array
 {
-    $name = trim((string) ($input['name'] ?? ''));
+    $username = trim((string) ($input['username'] ?? ''));
     $email = strtolower(trim((string) ($input['email'] ?? '')));
     $password = (string) ($input['password'] ?? '');
     $confirmPassword = (string) ($input['confirm_password'] ?? '');
     $errors = [];
 
-    $nameLength = mb_strlen($name);
-    if ($name === '') {
-        $errors['name'] = 'Full name is required.';
-    } elseif ($nameLength < 2 || $nameLength > 60) {
-        $errors['name'] = 'Full name must be between 2 and 60 characters.';
+    $usernameLength = mb_strlen($username);
+    if ($username === '') {
+        $errors['username'] = 'Username is required.';
+    } elseif ($usernameLength < 2 || $usernameLength > 50) {
+        $errors['username'] = 'Username must be between 2 and 50 characters.';
     }
 
     if ($email === '') {
         $errors['email'] = 'Email is required.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Enter a valid email address.';
+    } elseif (mb_strlen($email) > 120) {
+        $errors['email'] = 'Email must be 120 characters or fewer.';
     }
 
     if ($password === '') {
@@ -88,7 +92,7 @@ function validate_signup(array $input): array
     return [
         'errors' => $errors,
         'data' => [
-            'name' => $name,
+            'username' => $username,
             'email' => $email,
             'password' => $password,
         ],

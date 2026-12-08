@@ -26,36 +26,35 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email = $result['data']['email'];
             $password = $result['data']['password'];
 
-            // shortcut: uses session-stored users until a database is connected
-            $demoUsers = $_SESSION['demo_users'] ?? [];
+            try {
+                require __DIR__ . '/../config/db.php';
+                $statement = $pdo->prepare(
+                    'SELECT user_id, username, email, password_hash, role
+                     FROM users
+                     WHERE email = :email
+                     LIMIT 1'
+                );
+                $statement->execute(['email' => $email]);
+                $user = $statement->fetch();
+            } catch (PDOException $e) {
+                error_log('Sign-in database error: ' . $e->getMessage());
+                $generalError = 'We could not sign you in right now. Please try again later.';
+            }
 
-            if (!empty($demoUsers)) {
-                $user = $demoUsers[$email] ?? null;
-                if (!$user || !password_verify($password, $user['password_hash'])) {
-                    $generalError = 'Invalid email or password.';
-                } else {
-                    session_regenerate_id(true);
-                    $_SESSION['user_id'] = $user['id'];
-                    $_SESSION['user_name'] = $user['name'];
-                    $_SESSION['user_email'] = $user['email'];
-
-                    if (file_exists(__DIR__ . '/../dashboard.php')) {
-                        header('Location: ../dashboard.php');
-                        exit();
-                    }
-                    $successMessage = 'Signed in as ' . $user['email'] . '.';
-                }
-            } else {
-                // No database or demo users yet: accept valid form submission for UI/validation flow
+            if ($generalError === '' && (!$user || !password_verify($password, $user['password_hash']))) {
+                $generalError = 'Invalid email or password.';
+            } elseif ($generalError === '') {
                 session_regenerate_id(true);
-                $_SESSION['user_id'] = 1;
-                $_SESSION['user_email'] = $email;
+                $_SESSION['user_id'] = $user['user_id'];
+                $_SESSION['username'] = $user['username'];
+                $_SESSION['user_email'] = $user['email'];
+                $_SESSION['user_role'] = $user['role'];
 
                 if (file_exists(__DIR__ . '/../dashboard.php')) {
                     header('Location: ../dashboard.php');
                     exit();
                 }
-                $successMessage = 'Signed in as ' . $email . '.';
+                $successMessage = 'Signed in as ' . $user['email'] . '.';
             }
         }
     }
@@ -96,6 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     autocomplete="email"
                     placeholder="jinghub@example.com"
                     value="<?= e($old['email']) ?>"
+                    maxlength="120"
                     aria-describedby="email-error"
                     <?= isset($errors['email']) ? 'aria-invalid="true"' : '' ?>
                     required
