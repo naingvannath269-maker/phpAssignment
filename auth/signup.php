@@ -20,17 +20,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $old['username'] = $result['data']['username'];
         $old['email'] = $result['data']['email'];
 
+        $allowedRoles = ['admin', 'staff'];
+        $role = $_POST['role'] ?? 'staff';
+        if (!in_array($role, $allowedRoles, true)) {
+            $errors['role'] = 'Please choose a valid role.';
+        }
+        $old['role'] = $role;
+
         if (empty($errors)) {
             try {
                 require __DIR__ . '/../config/db.php';
                 $statement = $pdo->prepare(
-                    'INSERT INTO users (username, email, password_hash)
-                     VALUES (:username, :email, :password_hash)'
+                    'INSERT INTO users (username, email, password_hash, role)
+                     VALUES (:username, :email, :password_hash, :role)'
                 );
                 $statement->execute([
                     'username' => $result['data']['username'],
                     'email' => $result['data']['email'],
                     'password_hash' => password_hash($result['data']['password'], PASSWORD_DEFAULT),
+                    'role' => $role,
                 ]);
                 header('Location: ./login.php?registered=1');
                 exit();
@@ -135,6 +143,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 >
                 <p class="field-error" id="confirm_password-error"><?= e($errors['confirm_password'] ?? '') ?></p>
             </div>
+
+            <?php $oldRole = $old['role'] ?? 'staff'; ?>
+<div class="mb-3">
+    <label for="role" class="form-label">Role</label>
+    <select name="role" id="role" class="form-select">
+        <option value="staff" <?= $oldRole === 'staff' ? 'selected' : '' ?>>Staff</option>
+        <option value="admin" <?= $oldRole === 'admin' ? 'selected' : '' ?>>Admin</option>
+    </select>
+    <?php if (!empty($errors['role'])): ?>
+        <div class="text-danger small"><?= htmlspecialchars($errors['role']) ?></div>
+    <?php endif; ?>
+</div>
 
             <button type="submit" class="btn-primary">Create account</button>
         </form>

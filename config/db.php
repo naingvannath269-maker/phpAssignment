@@ -1,7 +1,14 @@
 <?php
 
-$host = '127.0.0.1';
-$port = 3306;
+// $host = 'sql302.infinityfree.com';
+// $port = 3306;
+// $db = 'if0_43541816_au_inventory_db';
+// $user = 'if0_43541816';
+// $pass = 'bCxGzyF9SpHf';
+// $charset = 'utf8mb4';
+
+$host = 'localhost';
+$port = 3307;
 $db = 'au_inventory_db';
 $user = 'root';
 $pass = '';
