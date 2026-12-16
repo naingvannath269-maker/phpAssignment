@@ -39,6 +39,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } catch (PDOException $e) {
                 error_log('Sign-in database error: ' . $e->getMessage());
                 $generalError = 'We could not sign you in right now. Please try again later.';
+
+                // die($e->getMessage());
+
+
             }
 
             if ($generalError === '' && (!$user || !password_verify($password, $user['password_hash']))) {
@@ -49,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['username'] = $user['username'];
                 $_SESSION['user_email'] = $user['email'];
                 $_SESSION['user_role'] = $user['role'];
+                $_SESSION['role'] = $user['role'];
 
                 if (file_exists(__DIR__ . '/../dashboard.php')) {
                     header('Location: ../dashboard.php');
